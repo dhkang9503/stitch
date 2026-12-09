@@ -44,8 +44,8 @@ async function monitor(page: Page, frameMs?: number) {
   }, { frameMs });
 }
 
-async function atBeat(page: Page, beat: number, offsetMs = 0) {
-  await page.evaluate(async ({ target, offsetMs }) => {
+async function atBeat(page: Page, beat: number, offsetMs = 0, key?: string) {
+  await page.evaluate(async ({ target, offsetMs, key }) => {
     const monitor = window.stitchMonitor;
     const context = monitor.context!;
     const time = monitor.when - monitor.offset + target + offsetMs / 1000;
@@ -54,17 +54,22 @@ async function atBeat(page: Page, beat: number, offsetMs = 0) {
       function wait() {
         const stamp = context.getOutputTimestamp();
         const now = performance.now();
-        const audible = stamp.contextTime && stamp.performanceTime
+        const audible = stamp.contextTime && Math.abs(stamp.performanceTime - now) < 500
           ? stamp.contextTime + (now - stamp.performanceTime) / 1000
           : context.currentTime - context.baseLatency - (context.outputLatency || 0);
         const remainingMs = (time - audible) * 1000;
-        if (remainingMs <= 0) resolve();
-        else if (now > deadline) reject(new Error('Song timestamp was not reached'));
-        else setTimeout(wait, Math.min(25, remainingMs));
+        if (remainingMs <= 0) {
+          if (key) window.dispatchEvent(new KeyboardEvent('keydown', { code: key }));
+          resolve();
+        } else if (now > deadline) {
+          reject(new Error('Song timestamp was not reached'));
+        } else {
+          setTimeout(wait, Math.min(25, remainingMs));
+        }
       }
       wait();
     });
-  }, { target: countInSeconds + beat * beatSeconds, offsetMs });
+  }, { target: countInSeconds + beat * beatSeconds, offsetMs, key });
 }
 
 async function begin(page: Page) {
@@ -180,10 +185,9 @@ test('mobile touch classifies threshold crossing and rejects a wrong pull direct
 test('delayed animation frames leave audio judgment and interruptions in sync', async ({ page }) => {
   await monitor(page, 420);
   await begin(page);
-  await atBeat(page, 0);
-  await page.keyboard.press('Space');
-  await atBeat(page, 1);
-  await page.keyboard.press('ArrowRight');
+  // Keep this test about browser frame cadence, independent of input protocol latency.
+  await atBeat(page, 0, 0, 'Space');
+  await atBeat(page, 1, 0, 'ArrowRight');
   await expect(page.locator('#combo')).toHaveText('02');
   await page.evaluate(() => window.stitchMonitor.context!.suspend());
   await expect(page.getByRole('dialog')).toBeVisible();
