@@ -189,7 +189,8 @@ test('delayed animation frames leave audio judgment and interruptions in sync', 
   // Keep this test about browser frame cadence, independent of input protocol latency.
   await atBeat(page, 0, 0, 'Space');
   await atBeat(page, 1, 0, 'ArrowRight');
-  await expect(page.locator('#combo')).toHaveText('02');
+  // A slow frame can skip the temporary combo display as the next beat expires.
+  await expect(page.locator('#stitched')).toHaveText('01');
   await page.evaluate(() => window.stitchMonitor.context!.suspend());
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByText('Audio was interrupted.')).toBeVisible();
@@ -197,7 +198,7 @@ test('delayed animation frames leave audio judgment and interruptions in sync', 
   await page.getByRole('button', { name: 'Resume' }).click();
   await expect.poll(() => page.evaluate(() => window.stitchMonitor.starts)).toBe(2);
   expect(await page.evaluate(() => window.stitchMonitor.offset)).toBeGreaterThan(countInSeconds);
-  await expect(page.locator('#combo')).toHaveText('02');
+  await expect(page.locator('#stitched')).toHaveText('01');
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true });
     document.dispatchEvent(new Event('visibilitychange'));
