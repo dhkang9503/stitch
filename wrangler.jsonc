@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "stitch",
+  "workers_dev": true,
   "compatibility_date": "2026-12-09",
   "assets": {
     "directory": "./dist",
