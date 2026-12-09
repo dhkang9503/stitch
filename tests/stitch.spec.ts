@@ -54,7 +54,8 @@ async function atBeat(page: Page, beat: number, offsetMs = 0, key?: string) {
       function wait() {
         const stamp = context.getOutputTimestamp();
         const now = performance.now();
-        const audible = stamp.contextTime && Math.abs(stamp.performanceTime - now) < 500
+        const audible = stamp.contextTime && stamp.performanceTime != null &&
+          Math.abs(stamp.performanceTime - now) < 500
           ? stamp.contextTime + (now - stamp.performanceTime) / 1000
           : context.currentTime - context.baseLatency - (context.outputLatency || 0);
         const remainingMs = (time - audible) * 1000;
