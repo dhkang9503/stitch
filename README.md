@@ -27,17 +27,18 @@ npm run test:e2e
 
 ## Cloudflare Workers
 
-Vite 빌드가 생성한 `dist/`를 Workers Static Assets로 배포합니다. 배포용 Worker는 `wrangler.jsonc`에서 설정합니다. 먼저 권한이 있는 Cloudflare 계정에서 Workers와 `workers.dev` 서브도메인을 준비합니다. 로컬 OAuth 또는 CI의 `CLOUDFLARE_API_TOKEN`과 `CLOUDFLARE_ACCOUNT_ID`로 인증합니다. 토큰에는 배포 대상 계정의 Workers Scripts 편집 권한이 필요합니다.
+[STITCH CI and Cloudflare](https://github.com/dhkang9503/stitch/actions/workflows/ci-deploy.yml)는 PR, `main` 갱신, 수동 실행에서 단위 테스트와 Vite 빌드, Chromium E2E를 실행합니다. `main` 갱신이나 `main`의 수동 실행에서 검증이 통과하면 해당 빌드의 `dist/`를 Workers Static Assets로 배포합니다. 배포 후 목표 주소에서 HTTP 200, 빌드의 진입 파일, 카운트인 이후 게임 진행을 확인합니다. [STITCH 서비스](https://stitch.dhkang9503.workers.dev/)
 
-```sh
-npx wrangler login
-npx wrangler whoami
-npm run deploy
-```
+### PM 최초 설정
 
-CI에서는 OAuth 단계 대신 환경 변수로 인증합니다. 동일 계정에 이름이 `stitch`인 Worker가 있으면 배포 전에 `wrangler.jsonc`의 이름과 대상 계정을 확인합니다. 배포가 끝나면 Wrangler가 출력한 URL에서 첫 플레이를 확인합니다.
+1. 대상 Cloudflare 계정의 **Workers & Pages**에서 **`dhkang9503.workers.dev`** 서브도메인을 확인하고 활성화합니다. 계정의 **Account ID**를 확인합니다.
+2. Cloudflare에서 배포용 API 토큰을 발급합니다. **Account → Workers Scripts → Edit** 권한과 대상 계정 하나로 범위를 제한합니다. 토큰 발급 및 관리 권한이 있는 Cloudflare 사용자가 필요합니다.
+3. GitHub에서 STITCH의 **Settings → Environments → production**을 열고 **Environment secrets**에 `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`를 등록합니다. 환경이 아직 없으면 `production`을 만듭니다. STITCH 저장소의 Actions repository secrets에도 같은 이름으로 등록할 수 있습니다. 저장소 관리자 또는 해당 설정을 편집할 수 있는 권한이 필요합니다. [STITCH 배포 환경 설정](https://github.com/dhkang9503/stitch/settings/environments)
+4. **Actions → STITCH CI and Cloudflare → Run workflow**에서 `main`을 선택해 첫 배포를 실행합니다. 이후 `main`이 갱신될 때 자동으로 배포합니다. [워크플로 실행 목록](https://github.com/dhkang9503/stitch/actions/workflows/ci-deploy.yml)
 
-인증 없이 배포 파일을 확인할 수 있습니다.
+Secrets는 배포 명령 단계의 환경 변수로만 전달됩니다. CI의 단위 테스트, 빌드 및 E2E 단계에는 전달되지 않습니다.
+
+로컬에서 인증 없이 배포 구성을 검증할 수 있습니다.
 
 ```sh
 npm run build
